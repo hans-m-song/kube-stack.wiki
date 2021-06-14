@@ -1,0 +1,109 @@
+# Setup
+
+## Hardware
+
+- Dell Optiplex 9020 (i5 4570s, 8GB RAM) running Ubuntu Server 20.04
+- Synology DS214Play (2x 3TB drives in RAID1)
+
+## Software
+
+### Dependencies
+
+```bash
+sudo apt-get update
+
+sudo apt-get install \
+    apt-transport-https \
+    ca-certificates \
+    curl \
+    gnupg \
+    lsb-release
+```
+
+### Install Docker
+
+[Docker install reference](https://docs.docker.com/engine/install/ubuntu/)
+
+```bash
+# remove old version of docker if any
+sudo apt-get remove \
+    docker \
+    docker-engine \
+    docker.io \
+    containerd runc
+
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+
+echo \
+  "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
+  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update
+
+sudo apt-get install \
+    docker-ce \
+    docker-ce-cli \
+    containerd.io
+```
+
+### Install Kubernetes
+
+[Kubernetes install reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
+
+```bash
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
+
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.ipv4.ip_forward                 = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.bridge.bridge-nf-call-iptables  = 1
+EOF
+
+sudo sysctl --system
+
+# swap can mess with kubelet
+sudo swapoff -a
+
+sudo curl -fsSLo /usr/share/keyrings/kubernetes-archive-keyring.gpg https://packages.cloud.google.com/apt/doc/apt-key.gpg
+
+echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://apt.kubernetes.io/ kubernetes-xenial main" | sudo tee /etc/apt/sources.list.d/kubernetes.list
+
+sudo apt-get update
+
+sudo apt-get install kubeadm kubelet kubectl
+
+# prevent kubernetes dependencies to update out of sync
+sudo apt-mark hold kubeadm kubelet kubectl
+```
+
+[Container runtime setup reference](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+
+```bash
+sudo mkdir -p /etc/containerd
+
+containerd config default | sudo tee /etc/containerd/config.toml
+
+sudo systemctl restart containerd
+```
+
+### Initialising The Cluster
+
+[Reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
+
+```bash
+sudo kubeadm init \
+    --pod-network-cidr=10.244.0.0/16 \ # for flannel
+    --control-plane-endpoint $HOST
+
+mkdir -p $HOME/.kube
+
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+
+# allow master node to schedule pods
+kubectl taint nodes --all node-role.kubernetes.io/master-
+```
