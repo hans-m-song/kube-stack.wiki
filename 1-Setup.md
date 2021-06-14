@@ -30,7 +30,8 @@ sudo apt-get remove \
     docker \
     docker-engine \
     docker.io \
-    containerd runc
+    containerd \
+    runc
 
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
 
@@ -51,17 +52,22 @@ sudo apt-get install \
 [Kubernetes install reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
 
 ```bash
-cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+cat <<EOF | sudo tee /etc/modules-load.d/containerd.conf
 overlay
 br_netfilter
 EOF
 
-cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+sudo modprobe overlay
+sudo modprobe br_netfilter
+
+# Setup required sysctl params, these persist across reboots.
+cat <<EOF | sudo tee /etc/sysctl.d/99-kubernetes-cri.conf
+net.bridge.bridge-nf-call-iptables  = 1
 net.ipv4.ip_forward                 = 1
 net.bridge.bridge-nf-call-ip6tables = 1
-net.bridge.bridge-nf-call-iptables  = 1
 EOF
 
+# Apply sysctl params without reboot
 sudo sysctl --system
 
 # swap can mess with kubelet
@@ -79,19 +85,36 @@ sudo apt-get install kubeadm kubelet kubectl
 sudo apt-mark hold kubeadm kubelet kubectl
 ```
 
-[Container runtime setup reference](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+### Configure cgroup
+
+[Configuring a cgroup driver](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/configure-cgroup-driver/)
+
+Add the following flags to `KUBELET_KUBEADM_ARGS` in `/var/kub/kubelet/kubeadm-flags.env`
+
+```bash
+--container-runtime=remote
+--container-runtime-endpoint=/run/containerd/containerd.sock
+```
+
+### Container Runtime
+
+[Setting containerd as the runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
 
 ```bash
 sudo mkdir -p /etc/containerd
 
 containerd config default | sudo tee /etc/containerd/config.toml
 
+sudo systemctl daemon-reload
+
 sudo systemctl restart containerd
+
+sudo systemctl restart kubelet
 ```
 
-### Initialising The Cluster
+### Initialising Cluster
 
-[Reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
+[Initialising the cluster](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 
 ```bash
 sudo kubeadm init \
