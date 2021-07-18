@@ -5,7 +5,17 @@
 [Flannel reference](https://github.com/flannel-io/flannel)
 
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+kubectl apply -f \
+    https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+```
+
+OR
+
+[Calico reference](https://docs.projectcalico.org/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
+
+```bash
+kubectl apply -f \
+    https://docs.projectcalico.org/manifests/calico.yaml
 ```
 
 ## Load Balancer
@@ -14,16 +24,33 @@ kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documen
 
 ```bash
 kubectl get configmap kube-proxy -n kube-system -o yaml | \
-sed -e "s/strictARP: false/strictARP: true/" | \
-kubectl diff -f - -n kube-system
+    sed -e "s/strictARP: false/strictARP: true/" | \
+    kubectl apply -f - -n kube-system
 
-kubectl get configmap kube-proxy -n kube-system -o yaml | \
-sed -e "s/strictARP: false/strictARP: true/" | \
-kubectl apply -f - -n kube-system
+kubectl apply -f \
+    https://raw.githubusercontent.com/metallb/metallb/v0.10.2/manifests/namespace.yaml
 
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.10.2/manifests/namespace.yaml
+kubectl apply -f \
+    https://raw.githubusercontent.com/metallb/metallb/v0.10.2/manifests/metallb.yaml
 
-kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.10.2/manifests/metallb.yaml
+kubectl create secret generic \
+    -n metallb-system memberlist \
+    --from-literal=secretkey="$(openssl rand -base64 128)"
+```
 
-kubectl create secret generic -n metallb-system memberlist --from-literal=secretkey="$(openssl rand -base64 128)"
+Also apply a configmap to give metallb an address pool. This should be specific to your network configuration and should be within the service CIDR allocated before/when calling `kubeadm init`. [Reference](https://metallb.universe.tf/configuration/).
+
+```bash
+kubectl apply -f ./metallb
+```
+
+## Ingress Controller
+
+[Kubernetes Ingress Nginx reference](https://kubernetes.github.io/ingress-nginx/deploy/)
+
+Note: use cloud version for a loadbalancer implementation
+
+```bash
+kubectl apply -f \
+    https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v0.48.1/deploy/static/provider/cloud/deploy.yaml
 ```

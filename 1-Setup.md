@@ -33,11 +33,13 @@ sudo apt-get remove \
     containerd \
     runc
 
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
+    sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
 
-echo \
-  "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu \
-  $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] \
+    https://download.docker.com/linux/ubuntu \
+    $(lsb_release -cs) stable" | \
+    sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
 sudo apt-get update
 
@@ -45,6 +47,15 @@ sudo apt-get install \
     docker-ce \
     docker-ce-cli \
     containerd.io
+```
+
+### Install Helm
+
+[Helm install reference](https://helm.sh/docs/intro/install/)
+
+```bash
+curl https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash
+helm repo add bitnami https://charts.bitnami.com/bitnami
 ```
 
 ### Install Kubernetes
@@ -73,9 +84,13 @@ sudo sysctl --system
 # swap can mess with kubelet
 sudo swapoff -a
 
-sudo curl -fsSLo /usr/share/keyrings/kubernetes-archive-keyring.gpg https://packages.cloud.google.com/apt/doc/apt-key.gpg
+sudo curl -fsSLo \
+    /usr/share/keyrings/kubernetes-archive-keyring.gpg \
+    https://packages.cloud.google.com/apt/doc/apt-key.gpg
 
-echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] https://apt.kubernetes.io/ kubernetes-xenial main" | sudo tee /etc/apt/sources.list.d/kubernetes.list
+echo "deb [signed-by=/usr/share/keyrings/kubernetes-archive-keyring.gpg] \
+    https://apt.kubernetes.io/ kubernetes-xenial main" | \
+    sudo tee /etc/apt/sources.list.d/kubernetes.list
 
 sudo apt-get update
 
@@ -85,7 +100,9 @@ sudo apt-get install kubeadm kubelet kubectl
 sudo apt-mark hold kubeadm kubelet kubectl
 ```
 
-### Configure cgroup
+### Optional: Configure cgroup
+
+Do this step to use containerd as the container runtime instead of docker
 
 [Configuring a cgroup driver](https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/configure-cgroup-driver/)
 
@@ -96,19 +113,15 @@ Add the following flags to `KUBELET_KUBEADM_ARGS` in `/var/kub/kubelet/kubeadm-f
 --container-runtime-endpoint=/run/containerd/containerd.sock
 ```
 
-### Container Runtime
+#### Container Runtime
 
 [Setting containerd as the runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
 
 ```bash
 sudo mkdir -p /etc/containerd
-
 containerd config default | sudo tee /etc/containerd/config.toml
-
 sudo systemctl daemon-reload
-
 sudo systemctl restart containerd
-
 sudo systemctl restart kubelet
 ```
 
@@ -116,17 +129,43 @@ sudo systemctl restart kubelet
 
 [Initialising the cluster](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 
+Note: set the pod CIDR to `10.244.0.0/16` for Flannel or `192.168.0.0/16` for Calico
+
+Note: you must have a range of IP addresses free for Metallb to allocate AND the service CIDR must match.
+For example if the router has `192.168.1.1`-`192.168.1.128`, the service CIDR should be `192.168.1.128/25` to give Metallb `192.168.1.128`-`192.68.1.255`
+
 ```bash
+POD_CIDR=192.168.0.0/16
+SERVICE_CIDR=192.168.1.128/25
+ENDPOINT=192.168.1.2
 sudo kubeadm init \
-    --pod-network-cidr=10.244.0.0/16 \ # for flannel
-    --control-plane-endpoint $HOST
+    --pod-network-cidr $POD_CIDR \
+    --service-cidr $SERVICE_CIDR \
+    --control-plane-endpoint $ENDPOINT
 
 mkdir -p $HOME/.kube
-
 sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
-
 sudo chown $(id -u):$(id -g) $HOME/.kube/config
 
-# allow master node to schedule pods
+# Allow master node to schedule pods
 kubectl taint nodes --all node-role.kubernetes.io/master-
 ```
+
+### Storage
+
+Install [Ranchers Local Path Provisioner](https://github.com/rancher/local-path-provisioner)
+
+```bash
+kubectl apply -f \
+    https://raw.githubusercontent.com/rancher/local-path-provisioner/master/deploy/local-path-storage.yaml
+```
+
+Apply storageclass manifest
+
+```bash
+kubectl apply -f \
+    https://raw.githubusercontent.com/hans-m-song/kube-stack/master/storageclass.yaml
+```
+
+<!-- --authentication-token-webhook=true \ # for kube-prometheus
+--authorization-mode=Webhook \        # for kube-prometheus -->
