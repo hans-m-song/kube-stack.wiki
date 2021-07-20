@@ -11,4 +11,4 @@ Note: a lot of commands require `sudo`
 4. [Monitoring](../4-Monitoring)
 5. [Teardown](../5-Teardown)
 6. Notes
-   1. [Overriding DNS in Ubunut](../6.1-DNS)
+   1. [Overriding DNS in Ubuntu](/6.1-DNS)
