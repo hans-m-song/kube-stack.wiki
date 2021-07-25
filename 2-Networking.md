@@ -61,6 +61,6 @@ With this in place, all HTTP(s) traffic directed at the host node is redirected 
 ```bash
 kubectl apply -f ./hello-world
 
-# example where 192.168.1.2 is the cluster IP
+# example where 192.168.1.2 is the host node IP and 192.168.1.128 is the cluster IP
 curl 192.168.1.2 # redirects to 192.168.1.128 and returns "Hello World!"
 ```
