@@ -15,7 +15,7 @@ DNS_IP=$(kubectl get svc -n pihole pihole-svc-dns-udp \
 dig @$DNS_IP google.com
 ```
 
-You may or may not have to do additional work to expose Pihole's port 53 to external traffic, whether by directly binding by adding `hostNetwork: true` to the deployment or by [changing the OS specific DNS implementation](6-1-DNS.md).
+You may or may not have to do additional work to expose Pihole's port 53 to external traffic, whether by directly binding by adding `hostNetwork: true` to the deployment or by [changing the OS specific DNS implementation](https://github.com/hans-m-song/kube-stack/wiki/extra/DNS).
 
 Get and populate adlists and blocklist
 

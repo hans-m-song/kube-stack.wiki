@@ -1,15 +1,6 @@
 # Networking
 
-## Network Fabric
-
-[Flannel reference](https://github.com/flannel-io/flannel)
-
-```bash
-kubectl apply -f \
-    https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
-```
-
-OR
+## Cluster Networking Interface
 
 [Calico reference](https://docs.projectcalico.org/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
 
@@ -53,4 +44,23 @@ Note: use cloud version for a loadbalancer implementation
 ```bash
 kubectl apply -f \
     https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v0.48.1/deploy/static/provider/cloud/deploy.yaml
+```
+
+## Routing traffic
+
+Since the router has no knowledge of the cluster, the host node must redirect traffic accordingly. A simple port-forward using socat can be used to redirect ports `80` and `443` to the cluster.
+
+Note: make sure `DESTINATION` in `portforward-config` is set to your cluster IP address
+
+```bash
+kubectl apply -f ./portforward
+```
+
+With this in place, all HTTP(s) traffic directed at the host node is redirected to the cluster. You can test with the `hello-world` deployment
+
+```bash
+kubectl apply -f ./hello-world
+
+# example
+curl 192.168.1.2 # redirects to 192.168.1.128 and returns "Hello World!"
 ```
