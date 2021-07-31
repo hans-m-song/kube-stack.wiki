@@ -16,6 +16,6 @@ Note: pihole does not support wildcard domains (yet?)
 Install cert-manager
 
 ```bash
-kubectl apply -f \                                                                                                ~
+kubectl apply -f \
     https://github.com/jetstack/cert-manager/releases/download/v1.4.0/cert-manager.yaml
 ```
