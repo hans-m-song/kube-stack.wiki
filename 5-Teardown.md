@@ -40,4 +40,7 @@ Remove network interfaces
 ```bash
 sudo ip link del cni0
 sudo ip link del flannel.1
+
+# if you created a vlan
+sudo ip link del eno1.1
 ```

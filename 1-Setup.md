@@ -55,6 +55,8 @@ sudo apt-get install \
 
 ```bash
 curl https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash
+
+# optional
 helm repo add bitnami https://charts.bitnami.com/bitnami
 ```
 
@@ -139,9 +141,11 @@ POD_CIDR=192.168.0.0/16
 SERVICE_CIDR=192.168.1.128/25
 ENDPOINT=192.168.1.2
 sudo kubeadm init \
-    --pod-network-cidr $POD_CIDR \
-    --service-cidr $SERVICE_CIDR \
-    --control-plane-endpoint $ENDPOINT
+    --pod-network-cidr $POD_CIDR \        # internal ip range
+    --service-cidr $SERVICE_CIDR \        # ip range for node to claim
+    --control-plane-endpoint $ENDPOINT    # node ip
+    --authentication-token-webhook=true \ # for kube-prometheus
+    --authorization-mode=Webhook \        # for kube-prometheus
 
 mkdir -p $HOME/.kube
 sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
@@ -166,6 +170,3 @@ Apply storageclass manifest
 kubectl apply -f \
     https://raw.githubusercontent.com/hans-m-song/kube-stack/master/storageclass.yaml
 ```
-
-<!-- --authentication-token-webhook=true \ # for kube-prometheus
---authorization-mode=Webhook \        # for kube-prometheus -->
