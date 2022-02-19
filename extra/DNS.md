@@ -17,6 +17,7 @@ sudo netstat -lnp
 If it is, it can be disabled by setting `DNSStubListener` to `no` in `/etc/systemd/resolved.conf` and redirect it to point to the pihole services external IP
 
 ```bash
+DNS_IP=#the ip of an upstream dns provider
 sudo sed -i.orig -E \
     -e "s/^#?DNSStubListener=yes/DNSStubListener=no/" \
     -e "s/^#?DNS=.*/DNS=$DNS_IP/" \
