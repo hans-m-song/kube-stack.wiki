@@ -17,7 +17,11 @@ sudo netstat -lnp
 If it is, it can be disabled by setting `DNSStubListener` to `no` in `/etc/systemd/resolved.conf` and redirect it to point to the pihole services external IP
 
 ```bash
-DNS_IP=#the ip of an upstream dns provider
+# disables stub resolver
+sudo systemctl disable systemd-resolved
+sudo systemctl stop systemd-resolved
+
+DNS_IP=#the ip of your dns or pihole instance
 sudo sed -i.orig -E \
     -e "s/^#?DNSStubListener=yes/DNSStubListener=no/" \
     -e "s/^#?DNS=.*/DNS=$DNS_IP/" \
@@ -26,8 +30,6 @@ sudo sed -i.orig -E \
 sudo ln -sf \
     /run/systemd/resolve/resolv.conf \
     /etc/resolv.conf
-
-sudo systemctl reload-or-restart systemd-resolved
 ```
 
 You can then direct your router to the node address (depending on how your networking works)
