@@ -10,6 +10,8 @@ Check if systemd-resolved is using port 53
 
 ```bash
 sudo lsof -i :53
+# and/or 
+sudo netstat -lnp
 ```
 
 If it is, it can be disabled by setting `DNSStubListener` to `no` in `/etc/systemd/resolved.conf` and redirect it to point to the pihole services external IP
