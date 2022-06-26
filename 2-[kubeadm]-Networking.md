@@ -1,6 +1,6 @@
 # Networking
 
-This only applies if you use `kubeadm`, this is set up for you with `k3s
+This only applies if you use `kubeadm`, this is set up for you with `k3s`
 
 ## Cluster Networking Interface
 
