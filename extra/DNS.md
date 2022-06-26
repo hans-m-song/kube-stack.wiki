@@ -1,5 +1,7 @@
 # DNS
 
+This only applies if you wish to run `pihole` on the same machine as your kubernetes cluster.
+
 ## Overriding Ubuntu's Internal DNS system
 
 If your system uses `systemd`, it likely has a stub dns resolver called `systemd-resolved` which listens on port 53 by default.
