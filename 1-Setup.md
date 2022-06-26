@@ -2,17 +2,28 @@
 
 ## Hardware
 
-- Dell Optiplex 9020 (i5 4570s, 8GB RAM) running Ubuntu Server 20.04
-- Synology DS214Play (2x 3TB drives in RAID1)
+- `@pi` - Raspberry Pi 1B running Raspian Lite
+- `@server` - Dell Optiplex 9020 (i5 4570s, 8GB RAM) running Ubuntu Server 20.04
+- `@nas` - Synology DS214Play (2x 3TB drives in RAID1)
 
 ## Software
 
-### Dependencies
+### `@pi`
+
+Set up the networking if Raspian wasn't able to automatically detect it.
 
 ```bash
-sudo apt-get update
+STATIC_IP=192.168.1.2
+BROADCAST_ADDR=192.168.1.255
+sudo ifconfig eth0 inet $STATIC_IP
+sudo ifconfig eth0 broadcast $BROADCAST_ADDR
+# etc ...
+```
 
-sudo apt-get install \
+### `@server`
+
+```bash
+sudo apt-get update && sudo apt-get install \
     apt-transport-https \
     ca-certificates \
     curl \
@@ -20,9 +31,7 @@ sudo apt-get install \
     lsb-release
 ```
 
-### Install Docker
-
-[Docker install reference](https://docs.docker.com/engine/install/ubuntu/)
+#### Install Docker ([reference](https://docs.docker.com/engine/install/ubuntu/))
 
 ```bash
 # remove old version of docker if any
@@ -41,28 +50,43 @@ echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] 
     $(lsb_release -cs) stable" | \
     sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
-sudo apt-get update
-
-sudo apt-get install \
+sudo apt-get update && sudo apt-get install \
     docker-ce \
     docker-ce-cli \
     containerd.io
 ```
 
-### Install Helm
-
-[Helm install reference](https://helm.sh/docs/intro/install/)
+#### Install Helm ([reference](https://helm.sh/docs/intro/install/))
 
 ```bash
 curl https://raw.githubusercontent.com/helm/helm/master/scripts/get-helm-3 | bash
-
-# optional
-helm repo add bitnami https://charts.bitnami.com/bitnami
 ```
 
-### Install Kubernetes
+#### Setup a VLAN for Kubernetes to have it's own IP
 
-[Kubernetes install reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/)
+```bash
+# set your values here
+NIC=eno1
+VNIC=$NIC.vlan
+STATIC_IP=192.168.1.3
+IP_RANGE=192.168.1... # cidr block that encapsulates your static ip
+MAC_ADDRESS=some mac address
+
+sudo ip link add $VNIC address $MAC_ADDRESS link $NIC type macvlan mode bridge
+sudo ip addr add $STATIC_IP/32 dev $VNIC
+sudo ip link set $VNIC up
+sudo ip route add $IP_RANGE dev $VNIC
+# this is important to ensure the nic picks up traffic to the vnic
+sudo ifconfig $NIC promisc
+```
+
+#### Install Kubernetes with `k3s` ([reference](https://rancher.com/docs/k3s/latest/en/installation/))
+
+```bash
+curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--node-ip=$STATIC_IP --flannel-iface=$VNIC"  sh -
+```
+
+#### OR Install Kubernetes with `kubeadm` ([reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/))
 
 ```bash
 cat <<EOF | sudo tee /etc/modules-load.d/containerd.conf
@@ -102,7 +126,11 @@ sudo apt-get install kubeadm kubelet kubectl
 sudo apt-mark hold kubeadm kubelet kubectl
 ```
 
-### Optional: Configure cgroup
+##### Optional: set container runtime to `containerd`
+
+[Setting containerd as the runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+
+###### Configure cgroup
 
 Do this step to use containerd as the container runtime instead of docker
 
@@ -115,9 +143,7 @@ Add the following flags to `KUBELET_KUBEADM_ARGS` in `/var/kub/kubelet/kubeadm-f
 --container-runtime-endpoint=/run/containerd/containerd.sock
 ```
 
-#### Container Runtime
-
-[Setting containerd as the runtime](https://kubernetes.io/docs/setup/production-environment/container-runtimes/)
+###### Set container runtime
 
 ```bash
 sudo mkdir -p /etc/containerd
@@ -127,9 +153,7 @@ sudo systemctl restart containerd
 sudo systemctl restart kubelet
 ```
 
-### Initialising Cluster
-
-[Initialising the cluster](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
+##### Initialise the Cluster [reference](https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/)
 
 Note: set the pod CIDR to `10.244.0.0/16` for Flannel or `192.168.0.0/16` for Calico
 
@@ -155,9 +179,7 @@ sudo chown $(id -u):$(id -g) $HOME/.kube/config
 kubectl taint nodes --all node-role.kubernetes.io/master-
 ```
 
-### Storage
-
-Install [Ranchers Local Path Provisioner](https://github.com/rancher/local-path-provisioner)
+##### Install [Ranchers Local Path Provisioner](https://github.com/rancher/local-path-provisioner)
 
 ```bash
 kubectl apply -f \
