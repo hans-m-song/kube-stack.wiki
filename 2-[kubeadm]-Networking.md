@@ -1,5 +1,7 @@
 # Networking
 
+This only applies if you use `kubeadm`, this is set up for you with `k3s
+
 ## Cluster Networking Interface
 
 [Calico reference](https://docs.projectcalico.org/getting-started/kubernetes/self-managed-onprem/onpremises#install-calico-with-kubernetes-api-datastore-50-nodes-or-less)
