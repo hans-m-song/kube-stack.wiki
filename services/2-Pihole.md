@@ -1,5 +1,7 @@
 # Pihole
 
+This only applies if you wish to run `pihole` on the same machine as your kubernetes cluster.
+
 Apply the pihole manifest
 
 ```bash
